@@ -1,0 +1,9 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #fdf2f8; color: #1e293b; }
+h1 { font-size: 24px; font-weight: 800; margin-bottom: 16px; }
+h3 { font-size: 16px; font-weight: 700; }
+.card { background: white; border-radius: 12px; padding: 20px; margin: 16px 0; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.input { padding: 11px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; width: 100%; }
+.btn-primary { background: #ec4899; color: white; border: none; padding: 11px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+.btn-danger { background: #fee2e2; color: #dc2626; border: none; padding: 8px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 13px; }
+a { color: #ec4899; }
