@@ -2,15 +2,13 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient'
 export default function Clients() {
   const [clients, setClients] = useState([])
-  const [bookings, setBookings] = useState([])
   const [search, setSearch] = useState('')
   const [form, setForm] = useState({ full_name: '', phone: '' })
   async function load() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
     const { data: c } = await supabase.from('clients').select('*').eq('user_id', user.id).order('created_at', { ascending: false })
-    const { data: b } = await supabase.from('bookings').select('client_id').eq('user_id', user.id)
-    setClients(c || []); setBookings(b || [])
+    setClients(c || [])
   }
   useEffect(() => { load() }, [])
   async function add(e) {
@@ -28,7 +26,6 @@ export default function Clients() {
     await supabase.from('clients').delete().eq('id', id)
     load()
   }
-  function visitsFor(clientId) { return (bookings || []).filter(b => b.client_id === clientId).length }
   const safeClients = clients || []
   const filtered = safeClients.filter(c => (c.full_name || '').toLowerCase().includes(search.toLowerCase()) || (c.phone || '').includes(search))
   return (
@@ -43,26 +40,13 @@ export default function Clients() {
         </form>
       </div>
       <input className="input" placeholder="🔍 Search client by name or phone..." value={search} onChange={e => setSearch(e.target.value)} style={{ marginBottom: 10 }} />
-      <h3>All Clients ({filtered.length}) - Loyalty: 5 visits = FREE treat</h3>
-      {filtered.map(c => {
-        const visits = visitsFor(c.id)
-        const left = Math.max(0, 5 - visits)
-        const isFree = visits >= 5
-        return (
-          <div key={c.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '14px 18px' }}>
-            <div>
-              <div><b>{c.full_name}</b> • {c.phone}</div>
-              <div style={{ marginTop: 6, fontSize: 13, color: isFree ? '#16a34a' : '#64748b', fontWeight: 700 }}>
-                {isFree ? '🎉 FREE TREAT UNLOCKED - 5+ visits!' : `⭐ Loyalty: ${visits}/5 visits - ${left} left for FREE treat`}
-              </div>
-              <div style={{ background: '#f1f5f9', height: 8, borderRadius: 4, marginTop: 6, width: 180 }}>
-                <div style={{ background: '#ec4899', height: 8, borderRadius: 4, width: `${Math.min(100, (visits / 5) * 100)}%` }}></div>
-              </div>
-            </div>
-            <button className="btn-danger" onClick={() => del(c.id, c.full_name)}>🗑 Delete Client</button>
-          </div>
-        )
-      })}
+      <h3>All Clients ({filtered.length})</h3>
+      {filtered.map(c => (
+        <div key={c.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '14px 18px' }}>
+          <div><b>{c.full_name}</b> • {c.phone}</div>
+          <button className="btn-danger" onClick={() => del(c.id, c.full_name)}>🗑 Delete Client</button>
+        </div>
+      ))}
     </div>
   )
 }
