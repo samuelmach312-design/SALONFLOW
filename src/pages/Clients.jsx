@@ -3,6 +3,7 @@ import { supabase } from '../supabaseClient'
 export default function Clients() {
   const [clients, setClients] = useState([])
   const [bookings, setBookings] = useState([])
+  const [search, setSearch] = useState('')
   const [form, setForm] = useState({ full_name: '', phone: '' })
   async function load() {
     const { data: { user } } = await supabase.auth.getUser()
@@ -27,7 +28,9 @@ export default function Clients() {
     await supabase.from('clients').delete().eq('id', id)
     load()
   }
-  function visitsFor(clientId) { return bookings.filter(b => b.client_id === clientId).length }
+  function visitsFor(clientId) { return (bookings || []).filter(b => b.client_id === clientId).length }
+  const safeClients = clients || []
+  const filtered = safeClients.filter(c => (c.full_name || '').toLowerCase().includes(search.toLowerCase()) || (c.phone || '').includes(search))
   return (
     <div>
       <h1>Clients</h1>
@@ -39,8 +42,9 @@ export default function Clients() {
           <button className="btn-primary">+ Add Client</button>
         </form>
       </div>
-      <h3>All Clients ({clients.length}) - Loyalty: 5 visits = FREE treat</h3>
-      {clients.map(c => {
+      <input className="input" placeholder="🔍 Search client by name or phone..." value={search} onChange={e => setSearch(e.target.value)} style={{ marginBottom: 10 }} />
+      <h3>All Clients ({filtered.length}) - Loyalty: 5 visits = FREE treat</h3>
+      {filtered.map(c => {
         const visits = visitsFor(c.id)
         const left = Math.max(0, 5 - visits)
         const isFree = visits >= 5
