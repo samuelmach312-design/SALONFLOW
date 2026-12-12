@@ -8,6 +8,7 @@ import Bookings from './pages/Bookings'
 import Clients from './pages/Clients'
 import Payments from './pages/Payments'
 import Pay from './pages/Pay'
+import AI from './pages/AI'
 import Login from './pages/Login'
 import Landing from './pages/Landing'
 
@@ -43,6 +44,7 @@ function App() {
           <Link to="/clients" style={{ color: 'white', textDecoration: 'none' }}>Clients</Link>
           <Link to="/payments" style={{ color: 'white', textDecoration: 'none' }}>Payments</Link>
           <Link to="/pay" style={{ color: 'white', textDecoration: 'none' }}>Pay</Link>
+          <Link to="/ai" style={{ color: 'white', textDecoration: 'none' }}>🤖 AI Assistant</Link>
           <button onClick={() => supabase.auth.signOut()} style={{ marginLeft: 'auto', background: 'white', color: '#ec4899', border: 'none', padding: '8px 14px', borderRadius: 6, fontWeight: 700, cursor: 'pointer' }}>Logout</button>
         </nav>
         <div style={{ padding: 20, maxWidth: 900, width: '100%', margin: '0 auto', flex: 1 }}>
@@ -53,6 +55,7 @@ function App() {
             <Route path="/clients" element={<Clients />} />
             <Route path="/payments" element={<Payments />} />
             <Route path="/pay" element={<Pay />} />
+            <Route path="/ai" element={<AI />} />
             <Route path="/login" element={<Navigate to="/" />} />
           </Routes>
         </div>
