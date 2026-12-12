@@ -1,56 +1,114 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient'
+
 export default function Bookings() {
-  const [clients, setClients] = useState([])
   const [bookings, setBookings] = useState([])
-  const [form, setForm] = useState({ client_id: '', service: 'Braiding', stylist: '', price: '', booking_date: new Date().toISOString().slice(0,10) })
+  const [clients, setClients] = useState([])
+  const [form, setForm] = useState({ client_id: '', service: 'Braiding', booking_date: new Date().toISOString().slice(0, 10), booking_time: '10:00', price: '', notes: '' })
+  const [loading, setLoading] = useState(true)
+
   async function load() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
-    const { data: c } = await supabase.from('clients').select('*').eq('user_id', user.id)
+    const { data: c } = await supabase.from('clients').select('*').eq('user_id', user.id).order('full_name')
+    setClients(c || [])
     const { data: b } = await supabase.from('bookings').select('*, clients(full_name, phone)').eq('user_id', user.id).order('booking_date', { ascending: false })
-    setClients(c || []); setBookings(b || [])
+    setBookings(b || [])
+    setLoading(false)
   }
+
   useEffect(() => { load() }, [])
-  async function add(e) {
+
+  async function addBooking(e) {
     e.preventDefault()
     const { data: { user } } = await supabase.auth.getUser()
-    const { error } = await supabase.from('bookings').insert([{ ...form, price: parseInt(form.price), user_id: user.id }])
-    if (error) alert(error.message); else { setForm({ ...form, price: '', stylist: '' }); load() }
+    if (!user) return alert('Login first')
+    if (!form.client_id) return alert('Choose client')
+    const { error } = await supabase.from('bookings').insert([{
+      user_id: user.id,
+      client_id: form.client_id,
+      service: form.service,
+      booking_date: form.booking_date,
+      booking_time: form.booking_time,
+      price: Number(form.price) || 0,
+      notes: form.notes,
+      status: 'confirmed'
+    }])
+    if (error) return alert(error.message)
+    setForm({ ...form, price: '', notes: '' })
+    load()
   }
-  async function del(id, name) {
-    if (!confirm(`Delete booking for ${name}?`)) return
-    await supabase.from('bookings').delete().eq('id', id); load()
+
+  async function deleteBooking(id) {
+    if (!confirm('Delete this booking?')) return
+    await supabase.from('bookings').delete().eq('id', id)
+    load()
   }
-  function whatsappReminder(b) {
-    const phone = (b.clients?.phone || '').replace(/^0/, '254')
-    const msg = `Hi ${b.clients?.full_name}, reminder: your ${b.service} appointment with ${b.stylist} is on ${b.booking_date} - SalonFlow`
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank')
+
+  function sendWhatsApp(b) {
+    const phone = b.clients?.phone?.replace(/\D/g, '')
+    if (!phone) return alert('Client has no phone number')
+    const msg = `Hi ${b.clients?.full_name}, this is a reminder from SalonFlow 💈\n\nYour booking: ${b.service}\nDate: ${b.booking_date}\nTime: ${b.booking_time || 'Not set'}\nPrice: Ksh ${(b.price || 0).toLocaleString()}\n\nSee you then!`
+    window.open(`https://wa.me/254${phone.slice(-9)}?text=${encodeURIComponent(msg)}`, '_blank')
   }
+
+  if (loading) return <div>Loading bookings...</div>
+
   return (
     <div>
-      <h1>Bookings</h1>
-      <div className="card">
-        <h3>Add Booking</h3>
-        <form onSubmit={add} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
-          <select className="input" style={{ maxWidth: 200 }} value={form.client_id} onChange={e => setForm({ ...form, client_id: e.target.value })} required><option value="">Select Client</option>{clients.map(c => <option key={c.id} value={c.id}>{c.full_name} - {c.phone}</option>)}</select>
-          <select className="input" style={{ maxWidth: 180 }} value={form.service} onChange={e => setForm({ ...form, service: e.target.value })}><option>Braiding</option><option>Dreadlocks</option><option>Haircut</option><option>Manicure</option><option>Pedicure</option><option>Makeup</option><option>Other</option></select>
-          <input className="input" style={{ maxWidth: 180 }} placeholder="Stylist Name" value={form.stylist} onChange={e => setForm({ ...form, stylist: e.target.value })} required />
-          <input className="input" style={{ maxWidth: 150 }} placeholder="Price" type="number" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} required />
-          <input className="input" style={{ maxWidth: 170 }} type="date" value={form.booking_date} onChange={e => setForm({ ...form, booking_date: e.target.value })} required />
-          <button className="btn-primary">+ Add Booking</button>
-        </form>
-      </div>
-      <h3>All Bookings ({bookings.length})</h3>
-      {bookings.map(b => (
-        <div key={b.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '14px 18px' }}>
-          <div><b>{b.clients?.full_name}</b> • {b.service} • {b.stylist} • Ksh {b.price} • {b.booking_date}</div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => whatsappReminder(b)} style={{ background: '#25D366', color: 'white', border: 'none', padding: '8px 12px', borderRadius: 6, fontWeight: 600, cursor: 'pointer', fontSize: 13 }}>💬 WhatsApp Reminder</button>
-            <button className="btn-danger" onClick={() => del(b.id, b.clients?.full_name)}>🗑 Delete</button>
+      <h1>📅 Bookings</h1>
+
+      <form onSubmit={addBooking} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
+        <select value={form.client_id} onChange={e => setForm({ ...form, client_id: e.target.value })} required>
+          <option value="">Select Client</option>
+          {clients.map(c => <option key={c.id} value={c.id}>{c.full_name} - {c.phone || ''}</option>)}
+        </select>
+
+        <select value={form.service} onChange={e => setForm({ ...form, service: e.target.value })}>
+          <option>Braiding</option>
+          <option>Haircut</option>
+          <option>Manicure</option>
+          <option>Pedicure</option>
+          <option>Facial</option>
+          <option>Dye / Colour</option>
+          <option>Weaving</option>
+          <option>Other</option>
+        </select>
+
+        <div style={{ display: 'flex', gap: 10 }}>
+          <div style={{ flex: 1 }}>
+            <label style={{ fontSize: 12, color: '#64748b' }}>Date</label>
+            <input type="date" value={form.booking_date} onChange={e => setForm({ ...form, booking_date: e.target.value })} required style={{ width: '100%' }} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <label style={{ fontSize: 12, color: '#64748b' }}>Time</label>
+            <input type="time" value={form.booking_time} onChange={e => setForm({ ...form, booking_time: e.target.value })} required style={{ width: '100%' }} />
           </div>
         </div>
-      ))}
+
+        <input type="number" placeholder="Price Ksh" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} />
+        <input placeholder="Notes (optional)" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} />
+        <button type="submit" style={{ padding: '12px', background: '#ec4899', color: 'white', border: 'none', borderRadius: 10, fontWeight: 700 }}>+ Add Booking</button>
+      </form>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
+        {bookings.length === 0 && <div className="card">No bookings yet. Add one above.</div>}
+        {bookings.map(b => (
+          <div key={b.id} className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <b>{b.clients?.full_name || 'Client'}</b>
+              <b>Ksh {(b.price || 0).toLocaleString()}</b>
+            </div>
+            <p style={{ color: '#64748b', marginTop: 4 }}>{b.service}</p>
+            <p style={{ marginTop: 4 }}>📅 {b.booking_date} &nbsp; 🕐 {b.booking_time || 'No time set'}</p>
+            {b.notes && <p style={{ marginTop: 4, fontSize: 13 }}>{b.notes}</p>}
+            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+              <button onClick={() => sendWhatsApp(b)} style={{ flex: 1, padding: '8px', background: '#25D366', color: 'white', border: 'none', borderRadius: 8 }}>💬 WhatsApp Reminder</button>
+              <button onClick={() => deleteBooking(b.id)} style={{ padding: '8px 12px', background: '#fee2e2', color: '#ef4444', border: 'none', borderRadius: 8 }}>Delete</button>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
