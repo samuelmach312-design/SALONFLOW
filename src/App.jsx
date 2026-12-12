@@ -11,6 +11,25 @@ import Pay from './pages/Pay'
 import AI from './pages/AI'
 import Login from './pages/Login'
 import Landing from './pages/Landing'
+import BottomNav from './components/BottomNav'
+import Profile from './pages/Profile'
+import Notifications from './pages/Notifications'
+import More from './pages/More'
+
+function TopBar() {
+  return (
+    <div style={{ width: '100%', background: '#500724', color: 'white', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 90 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ width: 36, height: 36, background: '#ec4899', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 800 }}>S</div>
+        <div><div style={{ fontSize: 18, fontWeight: 800, lineHeight: 1 }}>SalonFlow</div><div style={{ fontSize: 11, color: '#fbcfe8' }}>Salon Suite</div></div>
+      </div>
+      <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+        <Link to="/notifications" style={{ fontSize: 22, textDecoration: 'none' }}>🔔</Link>
+        <Link to="/profile" style={{ fontSize: 22, textDecoration: 'none' }}>👤</Link>
+      </div>
+    </div>
+  )
+}
 
 function App() {
   const [user, setUser] = useState(null)
@@ -37,17 +56,8 @@ function App() {
   return (
     <BrowserRouter>
       <div style={{ display: 'flex', minHeight: '100vh', flexDirection: 'column' }}>
-        <nav style={{ background: '#ec4899', padding: '14px 20px', display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span style={{ color: 'white', fontWeight: 800, fontSize: 20 }}>SalonFlow</span>
-          <Link to="/" style={{ color: 'white', textDecoration: 'none' }}>Dashboard</Link>
-          <Link to="/bookings" style={{ color: 'white', textDecoration: 'none' }}>Bookings</Link>
-          <Link to="/clients" style={{ color: 'white', textDecoration: 'none' }}>Clients</Link>
-          <Link to="/payments" style={{ color: 'white', textDecoration: 'none' }}>Payments</Link>
-          <Link to="/pay" style={{ color: 'white', textDecoration: 'none' }}>Pay</Link>
-          <Link to="/ai" style={{ color: 'white', textDecoration: 'none' }}>🤖 AI Assistant</Link>
-          <button onClick={() => supabase.auth.signOut()} style={{ marginLeft: 'auto', background: 'white', color: '#ec4899', border: 'none', padding: '8px 14px', borderRadius: 6, fontWeight: 700, cursor: 'pointer' }}>Logout</button>
-        </nav>
-        <div style={{ padding: 20, maxWidth: 900, width: '100%', margin: '0 auto', flex: 1 }}>
+        <TopBar />
+        <div style={{ padding: 16, paddingBottom: 90, maxWidth: 1100, width: '100%', margin: '0 auto', flex: 1 }}>
           <InstallButton />
           <Routes>
             <Route path="/" element={<Dashboard />} />
@@ -56,9 +66,13 @@ function App() {
             <Route path="/payments" element={<Payments />} />
             <Route path="/pay" element={<Pay />} />
             <Route path="/ai" element={<AI />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/notifications" element={<Notifications />} />
+            <Route path="/more" element={<More />} />
             <Route path="/login" element={<Navigate to="/" />} />
           </Routes>
         </div>
+        <BottomNav />
       </div>
     </BrowserRouter>
   )
